@@ -33,7 +33,7 @@ const Jogo = {
   },
   t_carrega(a, c) { c.fillStyle = "#04060f"; c.fillRect(0, 0, V.W, V.H); txt("DRAGON ARTIFACT", V.W / 2, 90, "ouro", 1, "c"); txt(TX.carregando, V.W / 2, 112, "branco", 0, "c"); c.fillStyle = "#34343f"; c.fillRect(V.W / 2 - 60, 128, 120, 5); c.fillStyle = "#ffac34"; c.fillRect(V.W / 2 - 60, 128, 120 * this.prog, 5); if (this.prog >= 1 && this.t > 30) this.ir("titulo"); },
   t_titulo(a, c) { // a cidade com a rachadura no céu e a logo por cima
-    const cx = V.W / 2, t = this.t, ceu = IM.titulo_ceu; c.fillStyle = "#04061a"; c.fillRect(0, 0, V.W, V.H); if (ceu) { const X = Math.round((V.W - ceu.width) / 2 + Math.sin(t * .004) * 14); c.drawImage(ceu, X, -23); Fenda.luz("titulo_ceu", X, -23, t); }
+    const cx = V.W / 2, t = this.t, ceu = IM.titulo_ceu; c.fillStyle = "#04061a"; c.fillRect(0, 0, V.W, V.H); if (ceu) { const X = Math.round((V.W - ceu.width) / 2 + Math.sin(t * .004) * lim((ceu.width - V.W) / 2, 0, 14)); c.drawImage(ceu, X, -23); Fenda.luz("titulo_ceu", X, -23, t); }
     if (t < 2 || !this.brasas) this.brasas = Array.from({ length: 46 }, () => ({ x: Math.random() * 480, y: Math.random() * V.H, v: sorte(.15, .6), f: Math.random() * 6 }));
     for (const g of this.brasas) { g.y -= g.v; g.x += Math.sin(t * .02 + g.f) * .3; if (g.y < -4) { g.y = V.H + 4; g.x = Math.random() * 480; } const p = (t * .05 + g.f) % 3; c.fillStyle = p < 1 ? "#ff7a14" : p < 2 ? "#ffce74" : "#ac3a04"; c.fillRect(g.x | 0, g.y | 0, g.v > .4 ? 2 : 1, g.v > .4 ? 2 : 1); }
     const L = IM.logo; if (L) c.drawImage(L, Math.round(cx - L.width / 2), Math.round(Math.min(14, -L.height + t * 3.2)));
