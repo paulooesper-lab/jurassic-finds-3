@@ -1,6 +1,6 @@
 # Jurassic Finds 3
 
-Jogo de plataforma em estilo 16-bit, que roda no navegador sem instalar nada. **Versão 1.**
+Jogo de plataforma em estilo 16-bit, que roda no navegador sem instalar nada. **Versão 2.**
 
 - **Jogar no PC:** https://paulooesper-lab.github.io/jurassic-finds-3/
 - **Jogar no celular:** https://paulooesper-lab.github.io/jurassic-finds-3/celular.html
