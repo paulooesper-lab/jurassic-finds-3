@@ -283,13 +283,13 @@ Object.assign(CENARIOS, {
 
 Object.assign(CONSTRUIR, {
   navios() {
-    const W = 606, H = 56, A = 42, D = 34, F = 42, E = 38, LUTA = [510, 562], m = new Mapa(W, H, "navios"); m.ini = [4, A]; m.fim = [597, E]; m.cor = ["#0c3440", "#2c8094", "#c8f0f4"]; m.cacos = TABUA_N; m.quebra = "navios"; m.suave = 1; m.malha = 1;
-    m.trechos = [{ x0: 0, x1: 112, terra: "navios", cen: "navios" }, { x0: 112, x1: 207, terra: "tabuas", cen: "navios" }, { x0: 207, x1: 298, terra: "navios", cen: "navios" }, { x0: 298, x1: 432, terra: "casco", cen: "porao3", mescla: 90 }, { x0: 432, x1: W, terra: "tabuas", cen: "docas", mescla: 120 }];
+    const W = 606, H = 56, A = 42, D = 34, F = 42, E = 38, LUTA = [510, 562], m = new Mapa(W, H, "navios"); m.ini = [4, A]; m.fim = [597, E]; m.cor = ["#0c3440", "#2c8094", "#c8f0f4"]; m.cacos = TABUA_N; m.quebra = "navios"; m.suave = 1; m.malha = 1; m.fundoA = "pano_naufragio"; m.fundoY = 26; m.peixes = "cardume";
+    m.trechos = [{ x0: 0, x1: 112, terra: "navios", cen: "navios", p0: 0, p1: 298 }, { x0: 112, x1: 207, terra: "tabuas", cen: "navios", p0: 0, p1: 298 }, { x0: 207, x1: 298, terra: "navios", cen: "navios", p0: 0, p1: 298 }, { x0: 298, x1: 432, terra: "casco", cen: "porao3", mescla: 90 }, { x0: 432, x1: W, terra: "tabuas", cen: "docas", mescla: 120 }];
     m.metas = [[24, A], [48, A], [76, A], [84, 43], [100, A], [110, D], [130, D], [148, D], [170, D], [185, 31], [200, 28], [212, 31], [222, 43], [230, 42], [244, A], [256, 43], [264, 42], [274, 43], [284, 42], [293, 43], [306, F], [330, F], [350, 40], [372, F], [400, F], [409, F], [412, D], [430, D], [448, E], [468, E], [492, E], [597, E, "arena"]];
     // 1. a praia, com poças de maré
     m.terreno([[0, A], [24, A], [26, 43], [36, 43], [38, A], [50, A], [54, 40], [66, 40], [70, A], [79, A]]).vau(25, 36, A, 1); m.terreno([[89, A], [96, A], [98, 43], [104, 43], [106, A], [112, A]]).vau(97, 104, A, 1).agua(79, 88, 44);
     // 2. o galeão partido ao meio e o castelo de popa, com o camarote por baixo
-    m.escalar(109, D + 1, A - 1, 3).plat(109, D, 3, "nada").terreno([[112, D], [150, D]]).agua(150, 165, 46).terreno([[166, D], [207, D]]); m.cipo(159, 164, 28); solido(m, 188, 28, 19, 3); m.bloco(188, 28, 19, 3).bloco(199, 28, 8, 6);
+    m.escalar(109, D + 1, A - 1, 3).plat(109, D, 3, "nada").terreno([[112, D], [150, D]]).agua(150, 165, 46).terreno([[166, D], [207, D]]); m.cipo(159, 164, 28); m.bloco(188, 28, 19, 3).bloco(199, 28, 8, 6);
     // 3. o canal entre os navios, com um banco de areia no meio
     m.agua(207, 236, 44).terreno([[237, A], [252, A]]).agua(252, 297, 44);
     // 4. o porão do cargueiro
@@ -299,7 +299,7 @@ Object.assign(CONSTRUIR, {
 
     const o = (n, x, y, q) => m.obj(n, x, y, q), de = f => (n, x, y, q) => m.obj(n, x, y, Object.assign({ f }, q)), n2 = de("navios2"), n3 = de("navios3"), nada = (x, y, n) => m.plat(Math.round(x - n / 2), y, n, "nada"), e = (t, x, y, q) => m.ent(t, x, y, q), it = l => { for (const [x, y, q] of l) e("item", x, y, { q }); }, verga = (x, y, w) => m.plat(x, y, w || 7, "navios"), passa = (x, y, w) => m.plat(x, y, w || 7, "navios2");
     // peça em que dá para subir: o desenho afunda um pouquinho no chão para o topo bater com a linha dos blocos
-    const topo = (f, n, x, y, w, q) => { const h = altN("obj_" + f, n) / T, k = Math.max(1, Math.floor(h - .15)); m.obj(n, x, y + (h - k) + .1, Object.assign({ f }, q)); if (w) nada(x, y - k, w); return y - k; }, aviso = (x, y, raio, a, b) => e("aviso", x, y, { raio, txt: P(a, b) }), barris = (x, y, q) => topo("navios", 3, x, y, 3, q), pedraN = (x, y, q) => { n3(4, x, y, q); };
+    const topo = (f, n, x, y, w, q) => { const h = altN("obj_" + f, n) / T, k = Math.max(1, Math.floor(h - .15)); m.obj(n, x, y + (h - k) + .1, Object.assign({ f }, q)); if (w) nada(x, y - k, w); return y - k; }, aviso = (x, y, raio, a, b) => e("aviso", x, y, { raio, txt: P(a, b) }), barris = (x, y, q) => topo("navios", 3, x, y, 2, q), pedraN = (x, y, q) => { n3(4, x, y, q); };
 
     // 1. praia
     aviso(5, A, 60, "NAVIO DE VELA, CARGUEIRO, SUBMARINO... TUDO NA MESMA PRAIA. QUEM TROUXE ISSO PARA CÁ?", "A SAILING SHIP, A FREIGHTER, A SUBMARINE... ALL ON THE SAME BEACH. WHO BROUGHT THEM HERE?"); o(4, 9, A); o(5, 17, A); e("enfn", 13, A, { q: 10 }); for (const [x, q] of [[12, null], [22, 17]]) e("ferrad", x, A, { vir: q != null, q }); e("carang", 20, A); e("aven", 9, A - 3.6); it([[15, A, 0], [31, 43, 11], [42, A, 0]]);
@@ -311,7 +311,7 @@ Object.assign(CONSTRUIR, {
     o(0, 121, D + .2); barris(117.6, D); verga(119, 28); verga(126, 26, 5); verga(119, 23, 5); it([[122, 28, 0], [128, 26, 17], [121, 23, 11], [122.6, 23, 18]]); e("aven", 124, 28); e("aven", 120, 23); e("posto", 114.4, D); it([[126, D, 0]]); e("gancheira", 131, D, { corda: 1 }); barris(137, D); it([[137, D - 3, 20]]); o(0, 143, D + .2, { vira: 1 }); verga(140, 28, 6); it([[142.6, 28, 9]]); e("escudeiro", 145, D, { dir: -1 }); o(4, 148.4, D);
     e("quebra", 153, D - 1, { w: 4 }); e("quebra", 157, D - 2, { w: 3 }); it([[153, D - 3, 17], [161.6, 31, 0]]); aviso(148, D, 26, "O NAVIO PARTIU NO MEIO. PULE NAS VERGAS E AGARRE O CABO.", "THE SHIP BROKE IN HALF. JUMP ON THE SPARS AND GRAB THE ROPE.");
     e("posto", 168.6, D); e("canhaon", 173, D, { dir: 1 }); aviso(171, D, 30, "O CANHÃO AINDA TEM PÓLVORA! ACENDA O PAVIO.", "THE CANNON STILL HAS POWDER! LIGHT THE FUSE."); e("velo", 180, D, { dir: -1, fraco: 1 }); e("velo", 183.6, D, { dir: -1 }); e("pareden", 189, D, { premio: [] }); it([[192, D, 7], [194, D, 11], [196, D, 18], [197.6, D, 1]]); n3(2, 195, D); e("enfn", 192.6, D, { q: 11 }); aviso(194, D, 24, "DIÁRIO DO CAPITÃO, 1650: O CÉU ABRIU E O MAR SUMIU.", "CAPTAIN'S LOG, 1650: THE SKY OPENED AND THE SEA WAS GONE.");
-    verga(182, 31, 6); it([[185, 31, 0]]); o(3, 191, 28); nada(191, 25, 3); it([[191, 25, 16], [197, 28, 17]]); e("gancheira", 198, 28, { corda: 1, perto: 96 }); e("posto", 204, 28); e("aven", 201, 28);
+    verga(182, 31, 6); it([[185, 31, 0]]); o(3, 191, 28); nada(191, 25, 2); it([[191, 25, 16], [197, 28, 17]]); e("gancheira", 198, 28, { corda: 1, perto: 96 }); e("posto", 204, 28); e("aven", 201, 28);
 
     // 3. o canal e o barco de patrulha
     verga(210, 31, 5); verga(216, 35, 5); it([[212, 31, 0]]); e("patrulha", 230, 44, { x0: 210, x1: 296 }); e("flut", 224, 44, {}); e("flut", 231.6, 44, { cont: 1 }); it([[231, 41, 17]]); e("aven", 233, 41.6);

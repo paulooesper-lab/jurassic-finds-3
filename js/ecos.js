@@ -174,6 +174,7 @@ class VagoEc { // plataforma que só anda com alguém em cima
     else if (this.est === 2) { if (this.t > 60 && j.x < R.R[0][0] + 60 && !em) this.est = 3; }
     else { this.s = Math.max(0, this.s - 6); if (em) this.est = 1; if (this.s <= 0) { this.est = 0; this.t = 0; } }
     const [a, b, g] = R.em(this.s); this.x = a; this.y = b - this.H; this.g = aprox(this.g, g, .05); this.dx = this.x - x; this.dy = this.y - y;
+    if (this.est === 1 && em) this.veio = 1; else if (this.est !== 1 || j.est !== "dor") this.veio = 0; if (this.veio && j.est === "dor" && Math.abs(j.x - this.x) < 90) j.x = lim(j.x + this.dx, this.x - 16, this.x + 16); // a pancada não arranca ninguém do carrinho
   }
   desenhar(c) { this.tr.desenhar(c); const x = this.x - c.x, y = this.y + this.H - c.y; if (x < -80 || x > V.W + 80) return; spr("obj_ecob", 2, x, y + 1, false, { giro: this.g }); if (this.est === 0 && !V.tinta && J.t & 16 && J.jog.x < this.x + 30 && J.jog.x > this.x - 200) J.seta(Math.round(x), Math.round(y - 62), true); }
 }

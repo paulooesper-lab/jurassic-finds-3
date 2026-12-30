@@ -9,22 +9,27 @@ const PEIXES = [
 const PEIXES_MAR = [
   { q: 0, n: [6, 10], v: .7, f: [20, 50], abre: [34, 12] }, { q: 2, n: [3, 5], v: .6, f: [30, 60], abre: [34, 12] }, { q: 4, n: [1, 3], v: .45, f: [34, 62], abre: [30, 12] }, { q: 6, n: [1, 1], v: .35, f: [44, 74], abre: [0, 0] }, { q: 0, n: [5, 8], v: .8, f: [30, 60], abre: [30, 10] }
 ];
+// rio gelado do Vale dos Mamutes (folha "peixesv"): cardume de lambaris prateados, salmão, truta, peixe de vela, lúcio e esturjão
+const PEIXES_GELO = [
+  { q: 10, n: [2, 4], v: .6, f: [18, 46], abre: [40, 16] }, { q: 0, n: [3, 5], v: .7, f: [30, 70], abre: [48, 16] }, { q: 2, n: [2, 3], v: .5, f: [24, 60], abre: [36, 14] }, { q: 4, n: [2, 4], v: .45, f: [40, 78], abre: [36, 14] }, { q: 6, n: [1, 1], v: .35, f: [50, 80], abre: [0, 0] }, { q: 8, n: [1, 1], v: .3, f: [74, 92], abre: [0, 0] }
+];
+const PEIXES_DE = { peixesv: PEIXES_GELO, cardume: PEIXES_MAR }; // m.peixes: a folha dos peixes da fase
 const VOO = [0, 1, 2, 3], VOO_Y = { 0: 0, 1: 0, 2: 13, 3: 0, 8: 0, 9: 0, 10: 8, 11: 0 }; // quanto a asa passa abaixo do corpo em cada quadro (o corpo fica na mesma altura)
 const Fauna = {
   car: [], gar: [], bol: [], t: 0, prox: 0,
   comecar() {
     const m = J.mapa; this.car = []; this.gar = []; this.bol = []; this.t = 0; this.prox = 90; this.rio = !!m.rio;
     this.pocas = m.rio || m.semPeixe ? [] : m.aguas.filter(a => a.x1 - a.x0 >= 7 && !a.seco && !a.lama && (!a.raso || a.raso > 26)); // no tanque do Mosassauro não sobra peixe
-    for (const a of this.pocas) for (let i = 0, n = Math.min(16, a.x1 - a.x0 > 12 ? 2 + Math.floor((a.x1 - a.x0) / 26) : 1); i < n; i++) this.cardume(sorte(a.x0 + 2, a.x1 - 1) * T, [0, 2, 0, 3, 1, 4][i % 6], a);
+    for (const a of this.pocas) if (m.peixes) { const n = Math.max(2, Math.round((a.x1 - a.x0) / 4.4)), P = PEIXES_DE[m.peixes].length; for (let i = 0; i < n; i++) this.cardume((a.x0 + 2 + (i + Math.random()) * (a.x1 - a.x0 - 3) / n) * T, i % P, a); } else for (let i = 0, n = Math.min(16, a.x1 - a.x0 > 12 ? 2 + Math.floor((a.x1 - a.x0) / 26) : 1); i < n; i++) this.cardume(sorte(a.x0 + 2, a.x1 - 1) * T, [0, 2, 0, 3, 1, 4][i % 6], a);
     if (!m.rio) return;
     for (let i = 0; i < 4; i++) this.cardume(J.cam.x + V.W * (.15 + i * .3), i % PEIXES.length);
     let k = 0; for (const o of m.objs) if (o.t === "obj" && o.n === 4) this.gar.push({ x: o.x * T + (k++ % 2 ? 20 : -18), y: o.y * T - 86, est: "parada", t: k * 40, dir: k % 2 ? 1 : -1 }); // na copa do mangue
     k = 0; for (const e of J.ents) if (e instanceof Obst && !e.alto && e.n < 2 && k++ % 2 === 0) this.gar.push({ x: e.x, y: e.y, em: e, est: "parada", t: k * 25, dir: -1 }); // em cima de pedra e tronco
   },
   cardume(x, tipo, poca) {
-    const p = (J.mapa.mar ? PEIXES_MAR : PEIXES)[tipo], n = Math.round(sorte(p.n[0], p.n[1])), dir = Math.random() < .5 ? -1 : 1, l = [];
+    const f = J.mapa.peixes, p = (PEIXES_DE[f] || (J.mapa.mar ? PEIXES_MAR : PEIXES))[tipo], n = Math.round(sorte(p.n[0], p.n[1])), dir = Math.random() < .5 ? -1 : 1, l = [];
     for (let i = 0; i < n; i++) l.push({ dx: sorte(-p.abre[0], p.abre[0]), dy: sorte(-p.abre[1], p.abre[1]), f: Math.random() * 60 | 0 });
-    this.car.push({ x, p, dir, v: p.v * sorte(.8, 1.2), fu: poca ? (poca.raso ? sorte(15, Math.max(16, poca.raso - 12)) : sorte(16, 40)) : sorte(p.f[0], p.f[1]), l, susto: 0, abre: 1, poca, t: Math.random() * 99 | 0 });
+    this.car.push({ x, p, dir, v: p.v * sorte(.8, 1.2), fu: f && !(poca && poca.raso) ? sorte(p.f[0], p.f[1]) : poca ? (poca.raso ? sorte(15, Math.max(16, poca.raso - 12)) : sorte(16, 40)) : sorte(p.f[0], p.f[1]), l, susto: 0, abre: 1, poca, t: Math.random() * 99 | 0 });
   },
   bolha(x, y) { if (this.bol.length < 50) this.bol.push({ x, y, v: sorte(.4, .9), t: Math.random() * 9 | 0, g: Math.random() < .3 }); },
   perigos() { const r = []; for (const e of J.ents) if (e.perigo) { const x = e.perigo(); if (x != null) r.push(x); } return r; },
@@ -53,7 +58,7 @@ const Fauna = {
   garcas(cam) { for (const g of this.gar) { if (g.est === "ceu" || g.x < cam.x - 50 || g.x > cam.x + V.W + 50) continue; let q, y = this.pouso(g); if (g.est === "parada") q = g.em && g.t % 260 > 170 ? 5 : 4; else if (g.est === "sai") { q = g.t < 9 ? 6 : 7; y -= g.t < 9 ? 0 : 5; } else { q = VOO[(g.t >> 2) & 3]; y += VOO_Y[q]; } spr("garca", q, g.x - cam.x, y - cam.y, (g.est === "voa" ? Math.sign(g.vx) : g.dir) < 0); } },
   agua(cam, longe) { // cardumes: os do fundo mais escuros, desenhados antes; no leito do rio, plantas e pedras
     if (longe && this.rio) for (let k = Math.floor((cam.x - 60) / 74); k * 74 < cam.x + V.W + 60; k++) { const h = (k * 7919 % 97 + 97) % 97, x = k * 74 + h % 46; if (h % 5 === 0) continue; sprAgua("obj_rio", h % 4 === 1 ? 7 : 0, x - cam.x, J.leito(x) + 6 + h % 9 - cam.y, h & 1, 2); }
-    for (const c of this.car) { const fundo = c.fu > 48; if (fundo !== longe || c.x < cam.x - 110 || c.x > cam.x + V.W + 110) continue; const s = c.poca ? c.poca.y * T + 5 : J.nivel(c.x, true); for (const p of c.l) sprAgua(J.mapa.mar ? "cardume" : "peixes", c.p.q + (((c.t + p.f) >> (c.susto ? 2 : 3)) & 1), c.x + p.dx * c.abre - cam.x, Math.min(this.rio ? J.leito(c.x + p.dx) - 3 : 1e9, s + Math.max(14, Math.min(c.poca && c.poca.raso ? c.poca.raso - 8 : 999, c.fu + p.dy * c.abre + Math.sin((c.t + p.f) * .05) * 2))) - cam.y, c.dir < 0, fundo ? 4 : 3); }
+    for (const c of this.car) { const fundo = c.fu > 48; if (fundo !== longe || c.x < cam.x - 110 || c.x > cam.x + V.W + 110) continue; const s = c.poca ? c.poca.y * T + 5 : J.nivel(c.x, true); for (const p of c.l) sprAgua(J.mapa.peixes || (J.mapa.mar ? "cardume" : "peixes"), c.p.q + (((c.t + p.f) >> (c.susto ? 2 : 3)) & 1), c.x + p.dx * c.abre - cam.x, Math.min(this.rio ? J.leito(c.x + p.dx) - 3 : 1e9, s + Math.max(14, Math.min(c.poca && c.poca.raso ? c.poca.raso - 8 : 999, c.fu + p.dy * c.abre + Math.sin((c.t + p.f) * .05) * 2))) - cam.y, c.dir < 0, fundo ? 4 : 3); }
   },
   bolhas(cam) { const c = V.c; for (const b of this.bol) { const x = Math.round(b.x - cam.x), y = Math.round(b.y - cam.y); c.fillStyle = "#aceaea"; if (b.g) { c.fillRect(x, y, 3, 1); c.fillRect(x, y + 2, 3, 1); c.fillRect(x, y, 1, 3); c.fillRect(x + 2, y, 1, 3); } else c.fillRect(x, y, 2, 2); } }
 };

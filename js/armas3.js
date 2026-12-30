@@ -3,12 +3,12 @@
 "use strict";
 ARMAS.push(
   { id: "missil", nome: P("MÍSSIL", "MISSILE"), item: 0, folha: "armas3", max: 12, vem: 2 },
-  { id: "raio", nome: P("RAIO DE CHOQUE", "SHOCK RAY"), item: 1, folha: "armas3", max: 30, vem: 6 },
+  { id: "raio", nome: P("RAIO DE CHOQUE", "SHOCK RAY"), item: 1, folha: "armas3", max: 50, vem: 14 },
   { id: "bomba", nome: P("BOMBA", "BOMB"), item: 2, folha: "armas3", max: 12, vem: 3 },
   { id: "fogo", nome: P("LANÇA-CHAMAS", "FLAMETHROWER"), item: 7, folha: "coisc", max: 100, vem: 45, pct: 1 }
 );
 const FOGO3 = ARMAS.findIndex(a => a.id === "fogo");
-for (const q in GENTE) if (GENTE[q].muni) GENTE[q].muni.push(1, 4, 1, 0); // todo mundo já começa com um pouco de cada, para experimentar
+for (const q in GENTE) if (GENTE[q].muni) GENTE[q].muni.push(1, 10, 1, 0); // todo mundo já começa com um pouco de cada, para experimentar
 // itens do mapa: 18 míssil, 19 raio, 20 bomba
 const DICA3 = [P("MÍSSEIS! ELES PROCURAM O BICHO SOZINHOS.", "MISSILES! THEY FIND THE CREATURE ON THEIR OWN."), P("RAIO DE CHOQUE! ACERTA DE LONGE E PULA DE UM BICHO PARA OUTRO.", "SHOCK RAY! IT HITS FROM AFAR AND JUMPS BETWEEN CREATURES."), P("BOMBAS! JOGUE NO MEIO DO BANDO E SE AFASTE.", "BOMBS! THROW THEM INTO THE PACK AND STEP BACK.")];
 const meioDe = e => e.partes ? e.partes() : [[e.x, e.y, e.mw || 14, e.alt || 20]];
@@ -19,20 +19,28 @@ function miraA(x, y, ux, uy, D, ab, fora) {
 }
 const encosta3 = (x, y, r) => J.ents.some(e => e.inimigo && e.levar && !e.morto && !(e.dorme > 0) && !e.caido && !e.invulneravel && !e.escondido && !(e.vd <= 0) && meioDe(e).some(p => Math.abs(p[0] - x) <= r + p[2] && y + r >= p[1] - p[3] && y - r <= p[1]));
 
+// a explosão pintada (folhas explo, de 106 pixels, e explop, de 76): clarão, bola de fogo, fogo com fuligem e fumaça que sobe e se desfaz
+const QUADRO_E = [0, 0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 9, 9, 9, 9], FIM_E = QUADRO_E.length;
+function pintaEstouro(x, y, R, t) { const q = QUADRO_E[t], n = R < 44 ? "explop" : "explo", e = R / (n === "explo" ? 50 : 36), mar = J.mapa.nado; if (q == null || (mar && q > 4)) return; if (t < 11) halo(x, y, Math.round(R + 20 - t * 3), "#ff8c24"); sprM(n, q, x, y - Math.max(0, t - 13) * .5, false, { esc: Math.abs(e - 1) < .13 ? 1 : e, agua: mar ? 3 : 0 }); }
+class Fumo3 { // a fumacinha que o míssil deixa para trás
+  constructor(x, y, vx) { Object.assign(this, { x, y, vx: vx || 0, t: 0, v: Math.random() < .5, proj: true }); }
+  passo() { this.x += this.vx; this.y -= .18; if (++this.t > 24) this.morto = true; }
+  desenhar(c) { if (this.t > 15 && this.t & 1) return; sprM("explop", 11, this.x - c.x, this.y - c.y, this.v, { esc: .7 + this.t * .035, alfa: this.t > 12 ? .55 : .85 }); }
+}
 class Estouro3 { // clarão, bola de fogo e fumaça. Derruba tudo o que estiver em volta, menos a turma
-  constructor(x, y, R, f, dir) { Object.assign(this, { x, y, R, t: 0, proj: true }); J.trem(6); Som.fx("bomba3"); Ctl.vibra(70); J.golpe(x, y, R, R * .8, "bomba", f, dir || 0); if (J.mapa.nado) for (let i = 0; i < 12; i++) Mar.bolha(x + sorte(-24, 24), y + sorte(-20, 20)); else jorra(x, y, 14, 3, ["#ffd860", "#ff8c1a", "#5a5048"], { tam: 2, vida: 30 }); }
-  passo() { if (++this.t > 26) this.morto = true; }
-  desenhar(c) { const t = this.t, q = t < 4 ? 8 : t < 11 ? 9 : t < 18 ? 10 : 11, e = this.R / 46 * (q === 8 ? 1 : .86 + t * .012); if (t < 9) halo(this.x - c.x, this.y - c.y, this.R + 14 - t * 3, "#ffb43c"); sprM("armas3", q, this.x - c.x, this.y - c.y - (q === 11 ? t - 16 : 0), false, { esc: e, alfa: q === 11 ? .75 : 1 }); }
+  constructor(x, y, R, f, dir) { Object.assign(this, { x, y, R, t: 0, proj: true }); J.trem(6); Som.fx("bomba3"); Ctl.vibra(70); J.golpe(x, y, R, R * .8, "bomba", f, dir || 0); if (J.mapa.nado) for (let i = 0; i < 12; i++) Mar.bolha(x + sorte(-24, 24), y + sorte(-20, 20)); else jorra(x, y, 16, 3.2, ["#ffc850", "#ff7a1a", "#d04410", "#38302c"], { tam: 1, vida: 30 }); /* brasas */ }
+  passo() { if (++this.t >= FIM_E) this.morto = true; }
+  desenhar(c) { pintaEstouro(this.x - c.x, this.y - c.y, this.R, this.t); }
 }
 class Missil3 { // sai devagar, acende e corrige o rumo sozinho
   constructor(x, y, ux, uy, va) { Object.assign(this, { x, y, g: Math.atan2(uy, ux), v: 2, va: va || 0, t: 0, proj: true }); }
   passo() {
     this.t++; this.v = Math.min(6, this.v + .24); let ux = Math.cos(this.g), uy = Math.sin(this.g);
     if (this.t > 5) { const a = miraA(this.x, this.y, ux, uy, 230, .5); if (a) { let d = Math.atan2(a.y - this.y, a.x - this.x) - this.g; d = Math.atan2(Math.sin(d), Math.cos(d)); this.g += lim(d, -.085, .085); ux = Math.cos(this.g); uy = Math.sin(this.g); } }
-    this.x += ux * this.v + this.va; this.y += uy * this.v; if (J.mapa.nado) { if (this.t % 3 === 0) Mar.bolha(this.x - ux * 14, this.y); } else if (this.t % 2) J.fx(0, this.x - ux * 14, this.y - uy * 14 + sorte(-1, 1), { cor: escolha(["#e8e4dc", "#b8b0a8", "#ffb43c"]), tam: 2, vx: -ux * .5, vy: -.1, g: 0, vida: 16 });
+    this.x += ux * this.v + this.va; this.y += uy * this.v; if (J.mapa.nado) { if (this.t % 3 === 0) Mar.bolha(this.x - ux * 14, this.y); } else if (this.t % 3 === 0) J.novo(new Fumo3(this.x - ux * 20, this.y - uy * 20 + sorte(-1, 1), this.va * .8));
     if (J.mapa.cheio(this.x + ux * 8, this.y + uy * 8) || encosta3(this.x + ux * 8, this.y + uy * 8, 6) || this.t > 110) { this.morto = true; J.novo(new Estouro3(this.x + ux * 8, this.y + uy * 8, 36, 5, Math.sign(ux))); }
   }
-  desenhar(c) { const e = Math.cos(this.g) < 0; sprM("armas3", 4 + ((this.t >> 2) & 1), this.x - c.x, this.y - c.y, e, { giro: e ? Math.PI - this.g : this.g }); }
+  desenhar(c) { const e = Math.cos(this.g) < 0, g = e ? Math.PI - this.g : this.g, x = this.x - c.x, y = this.y - c.y; if (this.t > 3 && !J.mapa.nado) { const X = x - Math.cos(this.g) * 13, Y = y - Math.sin(this.g) * 13; halo(X, Y, 11, "#ff8c24"); sprM("explop", 10, X, Y, e, { giro: g, esc: this.t & 2 ? 1.1 : .85 }); } sprM("armas3", 4 + ((this.t >> 3) & 1), x, y, e, { giro: g }); }
 }
 class Raio3 { // acerta na hora o bicho mais perto da mira e pula para mais dois que estejam ao lado
   constructor(x, y, ux, uy) {
@@ -56,7 +64,7 @@ class Bomba3 { // quica e estoura no contato ou quando o pavio acaba
     const p = this.vy > 0 ? m.piso(nx, this.y - 1, ny, true, true) : null; if (p != null) { ny = p; if (this.vy > 1.4) Som.fx("pouso"); this.vy *= -.38; this.vx *= .6; if (Math.abs(this.vy) < .8) this.vy = 0; } this.x = nx; this.y = ny;
     if (this.y > m.h * T + 40) { this.morto = true; return; } if (this.t > 54 || (this.t > 3 && encosta3(this.x, this.y - 6, 7))) { this.morto = true; J.novo(new Estouro3(this.x, this.y - 10, 50, 6, Math.sign(this.vx))); }
   }
-  desenhar(c) { sprM("armas3", 3, this.x - c.x, this.y - c.y - 6, false, { giro: this.t * .22 * (Math.sign(this.vx) || 1) }); if (this.t > 34 ? this.t & 2 : this.t & 8) halo(this.x - c.x, this.y - c.y - 7, 12, "#ff4030"); }
+  desenhar(c) { sprM("armas3", 3, this.x - c.x, this.y - c.y - 6, false, { giro: this.t * .22 * (Math.sign(this.vx) || 1) }); if (this.t > 34 && this.t & 2) halo(this.x - c.x, this.y - c.y - 7, 9, "#ff8c24"); }
 }
 class Chama3 { // labareda curta: assusta, tonteia e faz dormir. Quem leva sai chamuscado de desenho animado, nada mais
   constructor(x, y, ux, uy, va) { Object.assign(this, { x, y, ux, uy, va: va || 0, t: 0, proj: true, g: sorte(-.25, .25) }); }

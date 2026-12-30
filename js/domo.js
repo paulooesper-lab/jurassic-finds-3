@@ -52,15 +52,30 @@ class LajeDo extends Quebra { // gelo fino por cima do buraco
 }
 
 // ------------------------------------------------------------------ os transportes: o trenó e o Platybelodonte
-class TrenoDo extends VagoEc {
-  constructor(x, y, o) { super(x, y, o); this.H = 15; const [a, b] = this.tr.em(this.s); this.x = a; this.y = b - this.H; this.pw = 27; }
-  passo() { const s = this.s; if (this.est === 0 && J.jog.plat === this && !TrenoDo.disse) { TrenoDo.disse = VagoEc.disse = 1; J.aviso(P("SEGURA! CANO BAIXO? ABAIXE!", "HOLD ON! LOW PIPE? DUCK!")); } super.passo(); if (this.est === 1 && this.s > s) { if (this.t % 2 === 0) J.fx(0, this.x - 24, this.y + this.H - 1, { cor: escolha(NEVE_D), tam: 2, vx: -sorte(.6, 2), vy: -sorte(.6, 2), g: .1, vida: 24 }); J.ventoD = 2.4; } }
+class TrenoDo extends VagoEc { // encostou, subiu. Se a pessoa passa direto a pé, ele desce atrás e a pega antes do buraco. Pancada não derruba
+  constructor(x, y, o) { super(x, y, o); this.H = 15; const [a, b] = this.tr.em(this.s); this.x = a; this.y = b - this.H; this.pw = 27; this.X0 = this.tr.R[0][0]; this.X1 = this.tr.R[this.tr.R.length - 1][0]; this.volta0 = [this.X0 - 40, this.tr.R[0][1]]; }
+  passo() {
+    const s = this.s, j = J.jog, dx = j.x - this.x, vivo = j.est !== "morto";
+    if (this.est !== 2 && vivo && j.x > this.X0 - 30 && j.x < this.X1 - 30) j.seguro = this.volta0; // quem cair volta para o lado do trenó, e não para a beira do buraco
+    if (this.est !== 2 && j.est === "livre" && j.plat !== this && j.vy >= 0 && Math.abs(dx) < 24 && j.y > this.y - 2 && j.y < this.y + this.H + 14) { j.y = this.y; j.vy = 0; j.chao = true; j.plat = this; }
+    if (this.est === 0 && j.plat === this && !TrenoDo.disse) { TrenoDo.disse = VagoEc.disse = 1; J.aviso(P("SEGURA! TRONCO NA PISTA? PULE!", "HOLD ON! LOG ON THE TRACK? JUMP!")); }
+    if (this.est === 0 && j.plat !== this && vivo && dx > 24 && j.x < this.X1 - 60) { this.est = 1; this.t = this.fora = 0; }
+    if (this.est === 1 && j.plat !== this && !this.leva && dx > 10) this.s += 2; // vai buscar quem desceu na frente
+    super.passo();
+    if (this.est === 1 && j.plat === this) this.leva = 1; else if (this.est !== 1 || !vivo || Math.abs(j.x - this.x) > 90) this.leva = 0;
+    if (this.leva) { j.x = lim(j.plat === this ? j.x : j.x + this.dx, this.x - 14, this.x + 12); this.fora = 0; } // no pulo e na pancada a pessoa segue por cima dele
+    if (this.est === 1 && this.s > s) { if (this.t % 2 === 0) J.fx(0, this.x - 24, this.y + this.H - 1, { cor: escolha(NEVE_D), tam: 2, vx: -sorte(.6, 2), vy: -sorte(.6, 2), g: .1, vida: 24 }); J.ventoD = 2.4; }
+  }
   desenhar(c) { const x = this.x - c.x, y = this.y + this.H - c.y; if (x < -80 || x > V.W + 80) return; spr("coisgp", 11, x, y + 4, true, { giro: this.g }); if (this.est === 0 && !V.tinta && J.t & 16 && J.jog.x < this.x + 30 && J.jog.x > this.x - 200) J.seta(Math.round(x), Math.round(y - 50), true); }
 }
-class CanoDo { // cano de refrigeração atravessado na descida
-  constructor(x, y) { Object.assign(this, { x, y, largo: true, cano: 1 }); }
-  passo() { const j = J.jog; if (Math.abs(j.x - this.x) < 24 + j.mw && j.y > this.y && j.y - j.alt < this.y - 1 && j.est !== "morto") j.ferir(7, this.x); }
-  desenhar(c) { const x = this.x - c.x, y = this.y - c.y; if (x < -90 || x > V.W + 120) return; const k = V.c; if (!V.tinta) for (const d of [-20, 18]) { k.fillStyle = "#3c4854"; k.fillRect(Math.round(x + d), Math.round(y - 260), 3, 226); k.fillStyle = "#a8b8c8"; k.fillRect(Math.round(x + d), Math.round(y - 260), 1, 226); } spr("obj_domob", 4, x, y, false, { esc: .6 }); const d = this.x - J.jog.x; if (!V.tinta && d > 0 && d < 230 && J.t & 8 && J.jog.plat instanceof TrenoDo) txt(P("ABAIXE", "DUCK"), x, y - 46, "verm", 1, "c"); }
+class PistaDo { // no caminho do trenó. q 4: monte de neve, estoura e não machuca; q 5: tronco, pule ou leve um tranco
+  constructor(x, y, o) { Object.assign(this, { x, y, q: o.q || 5, largo: true, naFrente: true }); }
+  passo() {
+    const j = J.jog, tr = J.ents.find(e => e instanceof TrenoDo); if (!tr || tr.est !== 1 || Math.abs(tr.x + 26 - this.x) > 16) return; this.morto = true; const tora = this.q === 5;
+    poDo(this.x, this.y - 12, tora ? 14 : 34, tora ? 2.6 : 3.6); J.trem(tora ? 5 : 3); Som.fx(tora ? "estrondo" : "areia"); if (tora) jorra(this.x, this.y - 12, 18, 3.4, ["#6a4a30", "#4a3220", "#94704c", "#ffffff"], { tam: 3, vida: 40 });
+    if (tora && j.plat === tr && j.inv <= 0 && j.est !== "morto" && !J.semDano) { j.vida = Math.max(1, j.vida - 5 * DIFI[J.dif].dano * J.leve); j.inv = 50; Som.fx("dor"); Ctl.vibra(60); }
+  }
+  desenhar(c) { const x = this.x - c.x, y = this.y - c.y; if (x < -90 || x > V.W + 90) return; spr("obj_domo", this.q, x, y + 5, false, { giro: .464, esc: this.q === 5 ? .72 : .62 }); const d = this.x - J.jog.x; if (this.q === 5 && !V.tinta && d > 0 && d < 210 && J.t & 8 && J.jog.plat instanceof TrenoDo) txt(P("PULE", "JUMP"), x, y - 52, "verm", 1, "c"); }
 }
 class PoDo { // neve fofa de três metros: quem pisa some nela
   constructor(x, y, o) { Object.assign(this, { x, y, x0: o.x0 * T, x1: o.x1 * T, t: 0, proj: true, largo: true, sempre: true }); }
@@ -229,7 +244,7 @@ class CryoDo extends Chefao {
 }
 
 Object.assign(CRIAR, {
-  flocodo: e => new FlocoDo(e.X, e.Y, e), gelodo: e => new GeloDo(e.X, e.Y, e), ventido: e => new VentiDo(e.X, e.Y, e), pingdo: e => new PingDo(e.X, e.Y, e), blocodo: e => new BlocoDo(e.X, e.Y, e), parededo: e => new ParedeDo(e.X, e.Y, e), lajedo: e => new LajeDo(e.X, e.Y, e), trenodo: e => new TrenoDo(e.X, e.Y, e), canodo: e => new CanoDo(e.X, e.Y), podo: e => new PoDo(e.X, e.Y, e), montedo: e => new MonteDo(e.X, e.Y), platydo: e => new PlatyDo(e.X, e.Y, e), doedido: e => new DoediDo(e.X, e.Y, e),
+  flocodo: e => new FlocoDo(e.X, e.Y, e), gelodo: e => new GeloDo(e.X, e.Y, e), ventido: e => new VentiDo(e.X, e.Y, e), pingdo: e => new PingDo(e.X, e.Y, e), blocodo: e => new BlocoDo(e.X, e.Y, e), parededo: e => new ParedeDo(e.X, e.Y, e), lajedo: e => new LajeDo(e.X, e.Y, e), trenodo: e => new TrenoDo(e.X, e.Y, e), pistado: e => new PistaDo(e.X, e.Y, e), podo: e => new PoDo(e.X, e.Y, e), montedo: e => new MonteDo(e.X, e.Y), platydo: e => new PlatyDo(e.X, e.Y, e), doedido: e => new DoediDo(e.X, e.Y, e),
   velndo: e => new VelnDo(e.X, e.Y, e), tocaiado: e => new TocaiaDo(e.X, e.Y, e), patinado: e => new PatinaDo(e.X, e.Y, e), pado: e => new PaDo(e.X, e.Y, e), vidado: e => new VidaDo(e.X, e.Y, e), smilodo: e => jaFoiDo(e, () => new SmiloDo(e.X, e.Y, e))
 });
 
@@ -255,7 +270,7 @@ Object.assign(CONSTRUIR, {
     b(2, 3, G + .1); aviso(7, G, 60, "NEVE? A GENTE ESTAVA NUMA SELVA HÁ DOIS MINUTOS!", "SNOW? WE WERE IN A JUNGLE TWO MINUTES AGO!"); it([[10, G, 0], [13, G, 11]]); pinho(9, G); pinho(15.4, G, 1); vida([["kulin", 18, G], ["kulin", 20, G], ["coruja", 14, 52]]); moita(21, G); e("compyr", 26, G, {}); b(4, 29.4, G + .1); it([[24, G, 11], [33, 58, 11]]);
     aviso(35, 57, 30, "OS MERCENÁRIOS FIZERAM UM INVERNO SÓ PARA GUARDAR BICHO DA ERA DO GELO.", "THE POACHERS BUILT A WINTER JUST TO KEEP ICE-AGE ANIMALS."); pinho(37, 57); pedra(41, 57); it([[41, 54, 11], [39, 57, 0]]); e("tocaiado", 47, 57, { fraco: 1 }); it([[50, 57, 11]]); vida([["cervo", 53, 58], ["cervo", 57, G]]);
     // 2. o acampamento
-    pinho(60, G); e("pado", 66, G, { dir: -1 }); b(1, 73, G + .1); nada(73, G - 5, 7); it([[73, G - 5, 21], [70.6, G - 5, 11]]); e("blocodo", 80, G, { q: 7 }); aviso(78, G, 20, "TEM ALGUMA COISA CONGELADA AQUI DENTRO.", "THERE IS SOMETHING FROZEN IN HERE."); it([[62, G, 11], [77, G, 0]]); o(6, 87, G + .1); it([[84, G, 11], [90, G, 11]]); e("posto", 92, G); vida([["raposa", 94, G], ["coruja", 82, 50]]);
+    pinho(60, G); e("pado", 66, G, { dir: -1 }); b(1, 73, G + .1); nada(73, G - 5, 6); it([[73, G - 5, 21], [70.6, G - 5, 11]]); e("blocodo", 80, G, { q: 7 }); aviso(78, G, 20, "TEM ALGUMA COISA CONGELADA AQUI DENTRO.", "THERE IS SOMETHING FROZEN IN HERE."); it([[62, G, 11], [77, G, 0]]); o(6, 87, G + .1); it([[84, G, 11], [90, G, 11]]); e("posto", 92, G); vida([["raposa", 94, G], ["coruja", 82, 50]]);
     e("blocodo", 97, G, { bicho: "velo" }); it([[100, G, 11]]); pinho(102, G, 1);
     // 3. os ventiladores
     aviso(104, G, 20, "VENTILADORES DO TAMANHO DE UMA CASA. ESPERE O VENTO PARAR.", "FANS AS BIG AS A HOUSE. WAIT FOR THE WIND TO STOP."); grade(108, 59, 4); e("lajedo", 114.4, 58, { w: 4 }); grade(118, 58, 4); e("lajedo", 124.6, 59, { w: 4 }); e("ventido", 133, G, { vira: 1 }); e("ventoto", 118, G, { x0: 105, x1: 130, f: -.7, per: 330, dura: 100 }); m.plat(110, 48, 14, "domob"); for (const x of [112.5, 117, 121.5]) e("pingdo", x, 49.4, {}); it([[110, 58, 11], [114.4, 57, 11], [120, 57, 0], [124.6, 58, 11], [130, G, 11]]);
@@ -265,7 +280,7 @@ Object.assign(CONSTRUIR, {
     // 5. a clareira do tigre
     e("posto", 189, G); it([[187, G, 0], [191, G, 7], [193, G, 11]]); vida([["raposa", 194, G]]); pinho(SM[0] + .8, G); pinho(SM[0] + 4, G, 1); pinho(SM[1] - .8, G, 1); pinho(SM[1] - 4, G); moita(209, G); moita(236, G); e("gelodo", 222, G, { x0: GE[0], x1: GE[1], k: .11 }); e("smilodo", 236, G, { x0: SM[0], x1: SM[1], g0: GE[0], g1: GE[1] }); it([[218, G, 11], [226, G, 11]]);
     // 6. a subida e o trenó
-    e("posto", 249, G); it([[251, G, 0], [257, 55, 11], [262, 50, 11], [267, 45, 11]]); e("velndo", 262, 50, { dir: -1, fraco: 1 }); pinho(270, 42); o(6, 273, A + .1); aviso(272, A, 30, "UM TRENÓ! A PONTE CAIU, MAS ELE PASSA VOANDO.", "A SLED! THE BRIDGE IS OUT, BUT THIS WILL FLY RIGHT OVER."); e("trenodo", 277, A, { rota: [[277, A], [279, A], [303, 52], [319, G]] }); it([[284, 41.4, 11], [288, 43.4, 11], [296, 47.4, 11], [301, 49.6, 11], [307, 52.8, 11], [314, 56.4, 11]]); e("canodo", 286.6, 40.9); e("canodo", 299, 47.1); e("canodo", 311, 53.1);
+    e("posto", 249, G); it([[251, G, 0], [257, 55, 11], [262, 50, 11], [267, 45, 11]]); e("velndo", 262, 50, { dir: -1, fraco: 1 }); pinho(270, 42); o(6, 273, A + .1); aviso(272, A, 30, "SUBA NO TRENÓ! A PONTE CAIU, MAS ELE PASSA VOANDO.", "HOP ON THE SLED! THE BRIDGE IS OUT, BUT IT FLIES RIGHT OVER."); e("trenodo", 277, A, { rota: [[277, A], [279, A], [303, 52], [319, G]] }); it([[284, 41.4, 11], [288, 43.4, 11], [296, 47.4, 11], [301, 49.6, 11], [307, 52.8, 11], [314, 56.4, 11]]); e("pistado", 287, 44, { q: 4 }); e("pistado", 304, 52.5, { q: 5 }); e("pistado", 314.8, 57.9, { q: 5 }); it([[274.4, A, 7], [304, 47.4, 11], [314.8, 52.8, 11]]);
     // 7. o lago congelado
     e("posto", 322, G); it([[324, G, 0], [326, G, 11]]); e("gelodo", 370, G, { x0: 324, x1: 382 }); aviso(325, G, 26, "AGORA É GELO PURO. DEMORA PARA PARAR!", "PURE ICE NOW. IT TAKES A WHILE TO STOP!"); e("lajedo", 333, G, { w: 4 }); m.plat(335, G, 3, "domo"); e("lajedo", 339.4, G, { w: 4 }); it([[333, 59, 11], [339.4, 59, 11]]); e("patinado", 347, G, { dir: -1, r: 4 }); it([[346, G, 0]]); e("lajedo", 354.4, G, { w: 4 }); e("lajedo", 359.4, G, { w: 4 }); it([[357, 58, 11]]);
     e("blocodo", 365, G, { q: 21 }); e("parededo", 372, G, { q: 11 }); e("compyr", 368, G, {}); e("blocodo", 377, G, { bicho: "comp" }); e("posto", 379.4, G); it([[375, G, 1], [380.4, G, 0]]); vida([["raposa", 364, G], ["coruja", 350, 51]]);

@@ -27,9 +27,9 @@ function nuvemC(q, x, y, esc, alfa, vira, roxo) { // uma nuvem solta, do tamanho
 const telaC = (e, f) => e.rx > -(f || 0) && e.rx < V.W + (f || 0), vivoC = j => !/morto|plana/.test(j.est);
 function estouroC(x, y, R) { J.novo(new BumC(x, y, R)); }
 class BumC { // clarão e fumaça, só de enfeite: não acerta ninguém
-  constructor(x, y, R) { Object.assign(this, { x, y, R: R || 26, t: 0, proj: true, sempre: true }); Som.fx("bomba3", .5); jorra(x, y, 10, 3, FAISCA_C, { tam: 2, vida: 30 }); }
-  passo() { this.t++; this.x += J.jog.vs ? J.jog.vs * .6 : 0; if (this.t > 26) this.morto = true; }
-  desenhar(c) { const t = this.t, q = t < 4 ? 8 : t < 11 ? 9 : t < 18 ? 10 : 11, e = this.R / 46 * (q === 8 ? 1 : .86 + t * .012); if (t < 9) halo(this.x - c.x, this.y - c.y, this.R + 14 - t * 3, "#ffb43c"); sprM("armas3", q, this.x - c.x, this.y - c.y - (q === 11 ? t - 16 : 0), false, { esc: e, alfa: q === 11 ? .75 : 1 }); }
+  constructor(x, y, R) { Object.assign(this, { x, y, R: R || 26, t: 0, proj: true, sempre: true }); Som.fx("bomba3", .5); jorra(x, y, 12, 3, ["#ffc850", "#ff7a1a", "#d04410"], { tam: 1, vida: 30 }); }
+  passo() { this.t++; this.x += J.jog.vs ? J.jog.vs * .6 : 0; if (this.t >= FIM_E) this.morto = true; }
+  desenhar(c) { pintaEstouro(this.x - c.x, this.y - c.y, this.R, this.t); }
 }
 
 // ------------------------------------------------------------------ o avião verde do galpão
@@ -37,7 +37,7 @@ const GIRO_T = 30;
 class Aviao3 extends AviaoV {
   constructor(q, x, y) { super(q, x, y); Object.assign(this, { vs: 2, giraT: 0, giraR: 0, presa: 0, peso: 0, marca: 0, luzT: 0 }); }
   static painel(bx, by) {
-    const c = V.c, j = J.jog, X = bx + 33, y = by + 27, w = 36, b = X + 51; caixa(bx, by, 26, 26, "#10203a"); if (window.ARTE.spr.armas3) sprM("armas3", 4 + (J.t >> 3 & 1), bx + 13, by + 13, false, { alfa: j.redeT > 0 ? .4 : 1 }); c.fillStyle = "#0c0c18"; c.fillRect(bx - 1, by + 27, 30, 9); if (j.forte > 0) txt(P("TRIPLO", "TRIPLE"), bx + 13, by + 28, "verm", 0, "c");
+    const c = V.c, j = J.jog, X = bx + 33, y = by + 27, w = 36, b = X + 51; caixa(bx, by, 26, 26, "#10203a"); if (window.ARTE.spr.armas3) sprM("armas3", 4 + (J.t >> 3 & 1), bx + 13, by + 13, false, { giro: -.6, esc: .72, alfa: j.redeT > 0 ? .4 : 1 }); c.fillStyle = "#0c0c18"; c.fillRect(bx - 1, by + 27, 30, 9); if (j.forte > 0) txt(P("TRIPLO", "TRIPLE"), bx + 13, by + 28, "verm", 0, "c");
     const barra = (Y, n, v, cor) => { txt(n, X, Y, v >= 1 && J.t & 16 ? "ouro" : "azul"); c.fillStyle = "#000"; c.fillRect(b, Y - 1, w + 2, 8); c.fillStyle = v >= 1 ? cor : "#7a5a34"; c.fillRect(b + 1, Y, Math.ceil(w * lim(v, 0, 1)), 6); };
     barra(y, P("MÍSSIL", "MISSILE"), 1 - Math.max(0, j.redeT) / 190, "#ffd84c"); barra(y + 10, P("GIRO", "ROLL"), 1 - Math.max(0, j.giraR) / 62, "#74ceff");
   }

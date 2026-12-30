@@ -249,7 +249,7 @@ Object.assign(CONSTRUIR, {
     // 2. os galhos roídos, a clareira do calicotério e o paredão
     m.fosso(130, 143, B).terreno([[144, B], [178, B]]).terreno([[178, C], [206, C]]);
     // 3. a garganta da ponte de corda
-    m.terreno([[206, 42], [240, 42]]).vau(211, 233, 41, 1); m.escalar(237, C + 1, 41, 3).plat(237, C, 3, "nada");
+    m.terreno([[206, 42], [240, 42]]).vau(211, 233, 41, 1); m.escalar(237, C + 1, 41, 3).plat(237, C, 3, "samam");
     // 4. a descida até o caminhão tombado
     m.terreno([[240, C], [262, C], [276, G], [352, G]]).terreno([[352, E], [386, E]]); solido(m, 297, 25, 11, 8);
     // 5. o abismo do mamenquissauro, a descida e o vão do cipó
